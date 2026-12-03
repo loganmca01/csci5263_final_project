@@ -1,0 +1,41 @@
+# Unmodified upstream Promatch clone (reference copy; see modified_Promatch/MODIFICATIONS.md)
+/Promatch/
+
+# Blossom V may not be redistributed publicly; copy it in locally (see modified_Promatch/MODIFICATIONS.md)
+/modified_Promatch/quarch/blossom5/
+
+# Build output of the modified Promatch
+/modified_Promatch/Release/
+/modified_Promatch/Debug/
+/modified_Promatch/build/
+/modified_Promatch/**/bin/
+
+# Session context / handoff notes
+decoder-study-context.md
+*-context.md
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+
+# Generated syndromes and results (regenerate with generate_syndrome.py)
+data/
+*.meta.csv
+
+# C/C++ build artifacts
+*.o
+*.a
+*.dylib
+*.so
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+
+# Editors / OS
+.DS_Store
+.vscode/
+.idea/
+*.swp
