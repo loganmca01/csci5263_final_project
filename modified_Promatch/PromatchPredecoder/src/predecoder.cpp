@@ -1790,6 +1790,9 @@ Predecoder::adaptively_decode_error(const std::vector<uint8_t>& syndrome_){
     // total_cycles_parallel_updating += 8;
     // std:: cout << "All stages completed." << std::endl;
 
+    // csci5263: record the HW handed to the main decoder.
+    last_post_predecode_hw = std::accumulate(syndrome_copy.begin(), syndrome_copy.begin() + n_detectors, 0);
+
     if(std::accumulate(syndrome_copy.begin(), syndrome_copy.begin() + n_detectors, 0) > MAX_BF_HW ){
         std::cout << "SOMETHING WRONG HAPPENED! HW MORE THAN " << MAX_BF_HW << std::endl;
     }

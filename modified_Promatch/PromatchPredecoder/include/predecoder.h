@@ -222,6 +222,9 @@ class Predecoder: public qrc::Decoder{
         void set_simulator_adjacenct_matrix();
 
         uint MAX_BF_HW;
+        // csci5263: Hamming weight left for the main decoder after the most
+        // recent adaptively_decode_error call (equals the input HW if <= 10).
+        uint last_post_predecode_hw = 0;
 
         // in Hardware it is a register that has a valid bit that is connected to 
         // syndrome register. So, it is valid if the bit is flipped.

@@ -85,6 +85,12 @@ Astrea::decode_error(const std::vector<uint8_t>& syndrome) {
             n_hhw_syndromes++;
         }
     }
+    // csci5263: clear per-call statistics (the HW <= 10 path leaves them unset).
+    last_hit_limit = last_hit_safety_cap = last_cutoff_is_error = false;
+    last_reached_final_round = false;
+    last_final_round_cycles = last_total_cycles = last_cycles_to_converge = 0;
+    last_bfu_cycles = last_prefetch_cycles = 0;
+    last_cutoff_matching.clear();
     if (hw <= 10) {
         uint64_t cycles;
         if (hw & 0x1) {
@@ -128,6 +134,12 @@ Astrea::decode_error(const std::vector<uint8_t>& syndrome) {
     uint round = 1;
 
     uint32_t total_cycles = 0;
+    // csci5263: the final-round branch was a plain `break`. With
+    // run_past_deadline it records the matching at the deadline and keeps
+    // going. Earlier rounds still arrive every time_limit, as before; simply
+    // raising time_limit would delay them too.
+    bool hit_limit = false;
+    bool hit_cap = false;
     while (!simulator->is_idle()) {
         fp_t t = n_cycles / main_clock_frequency * 1e9;
         if (t >= time_limit) {
@@ -135,9 +147,17 @@ Astrea::decode_error(const std::vector<uint8_t>& syndrome) {
                 simulator->sig_end_round();
                 n_cycles = 0;
                 round++;
-            } else {
+            } else if (!run_past_deadline) {
+                hit_limit = true;
                 break;
+            } else if (!hit_limit) {
+                hit_limit = true;
+                last_cutoff_matching = simulator->get_matching();
             }
+        }
+        if (run_past_deadline && total_cycles >= safety_cap_cycles) {
+            hit_cap = true;
+            break;
         }
         simulator->tick();
         n_cycles++;
@@ -146,6 +166,22 @@ Astrea::decode_error(const std::vector<uint8_t>& syndrome) {
     // Get matching from simulator.
     auto matching = simulator->get_matching();
     std::vector<uint8_t> correction = get_correction_from_matching(matching);
+
+    // csci5263: per-call statistics.
+    last_hit_limit = hit_limit;
+    last_hit_safety_cap = hit_cap;
+    last_reached_final_round = (round >= n_rounds);
+    last_final_round_cycles = last_reached_final_round ? n_cycles : 0;
+    last_total_cycles = total_cycles;
+    last_cycles_to_converge = simulator->cycles_to_converge;
+    last_bfu_cycles = simulator->bfu_cycles;
+    last_prefetch_cycles = simulator->prefetch_cycles;
+    if (!hit_limit || !run_past_deadline) {
+        last_cutoff_matching = matching;   // finished in time, or stopped at the deadline
+    }
+    last_cutoff_is_error = is_logical_error(
+        get_correction_from_matching(last_cutoff_matching), syndrome,
+        n_detectors, n_observables);
 
     // Update stats.
     total_bfu_cycles += simulator->bfu_cycles;

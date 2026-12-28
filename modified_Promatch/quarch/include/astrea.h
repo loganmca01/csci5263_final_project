@@ -68,6 +68,26 @@ public:
     uint64_t max_hamming_weight;
     // More statistics are in the simulator.
     astrea::AstreaSimulator * simulator;
+
+    // csci5263: run past the real-time deadline instead of stopping there.
+    // Upstream behaviour (false): in the final round, stop at time_limit and
+    // return the best matching found so far. When true, the matching at the
+    // deadline is recorded, then the search runs to completion (or until
+    // safety_cap_cycles), so deadline failures can be told apart from
+    // algorithmic ones.
+    bool run_past_deadline = false;
+    uint64_t safety_cap_cycles = 50'000'000;
+    // csci5263: per-call statistics for the most recent decode_error (HW > 10 path).
+    bool last_hit_limit = false;           // final-round window reached time_limit
+    bool last_hit_safety_cap = false;      // gave up at safety_cap_cycles
+    bool last_reached_final_round = false; // all rounds had arrived when it finished
+    uint64_t last_final_round_cycles = 0;  // cycles spent after the last round arrived
+    uint64_t last_total_cycles = 0;        // cycles across all rounds
+    uint64_t last_cycles_to_converge = 0;  // BFU cycles until the best matching was found
+    uint64_t last_bfu_cycles = 0;
+    uint64_t last_prefetch_cycles = 0;
+    std::map<uint, uint> last_cutoff_matching; // best matching at the deadline
+    bool last_cutoff_is_error = false;
 private:
     uint n_rounds;
     fp_t main_clock_frequency;

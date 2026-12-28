@@ -21,10 +21,6 @@ __pycache__/
 *.py[cod]
 .ipynb_checkpoints/
 
-# Generated syndromes and results (regenerate with generate_syndrome.py)
-data/
-*.meta.csv
-
 # C/C++ build artifacts
 *.o
 *.a
@@ -39,3 +35,6 @@ cmake_install.cmake
 .vscode/
 .idea/
 *.swp
+
+
+*.zip

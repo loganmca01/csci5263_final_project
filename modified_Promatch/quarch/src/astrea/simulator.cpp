@@ -296,7 +296,14 @@ AstreaSimulator::tick_bfu_compute(uint stage) {
             std::cout << "\n";
         }
 #endif
-        bfu_idle = false;
+        // csci5263: upstream set bfu_idle = false for any valid latch. The last
+        // compute stage's latch is never invalidated once its proposed matches
+        // run out, so the simulator could never go idle and always ran until the
+        // time limit. A latch with nothing left to process does no work, so it
+        // no longer counts as busy; the search itself is unchanged.
+        if (!latch.proposed_matches.empty()) {
+            bfu_idle = false;
+        }
 
         // Add entry from proposed matches to the running matching.
         // Push a matching onto each hardware deque.

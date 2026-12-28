@@ -4,6 +4,12 @@ project(Promatch VERSION 0.1)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED True)
 
+# csci5263: Apple clang treats C++11 narrowing in brace initializers as an error
+# (GCC only warns); the upstream code has several. Downgrade so it builds on macOS.
+if (CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+    add_compile_options(-Wno-c++11-narrowing)
+endif()
+
 add_subdirectory(quarch)
 
 ###################
@@ -35,6 +41,20 @@ target_include_directories(promatch PRIVATE ${MPI_CXX_INCLUDE_PATH})
 #target_link_libraries(promatch PRIVATE MPI::MPI_CXX)
 target_link_libraries(promatch PRIVATE ${MPI_C_LIBRARIES})
 target_link_libraries(promatch PRIVATE ${MPI_CXX_LIBRARIES})
+
+# csci5263: per-syndrome study driver. Same sources as promatch except main.cpp;
+# MPI is linked only because those sources reference it (the driver never calls it).
+set(STUDY_DRIVER_FILES ${PROMATCHPREDECODER_FILES})
+list(REMOVE_ITEM STUDY_DRIVER_FILES PromatchPredecoder/src/main.cpp)
+list(APPEND STUDY_DRIVER_FILES PromatchPredecoder/src/study_driver.cpp)
+add_executable(study_driver ${STUDY_DRIVER_FILES})
+if (CMAKE_BUILD_TYPE MATCHES Release)
+    target_compile_options(study_driver PUBLIC -O3)
+endif()
+target_link_libraries(study_driver PRIVATE quarch ${MPI_C_LIBRARIES} ${MPI_CXX_LIBRARIES})
+target_include_directories(study_driver PRIVATE "PromatchPredecoder/include"
+                           ${MPI_C_INCLUDE_PATH} ${MPI_CXX_INCLUDE_PATH})
+target_compile_definitions(study_driver PRIVATE HOME_DIRECTORY="${CMAKE_SOURCE_DIR}")
 
 # Set number of processes as an argument for mpirun
 # if(MPI_COMPILE_FLAGS)
